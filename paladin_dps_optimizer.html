@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimizador de Distribución — Paladín</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#11132a;
+  --bg-glow:#242a63;
+  --panel:#1a1d3d;
+  --panel-alt:#151833;
+  --border:rgba(201,164,76,0.16);
+  --border-strong:rgba(201,164,76,0.36);
+  --gold:#c9a44c;
+  --gold-bright:#e8c878;
+  --ice:#8fb6e0;
+  --ice-bright:#bcd8f5;
+  --text:#eae8f4;
+  --text-dim:#9b9ecb;
+  --text-faint:#6c6f96;
+  --good:#7fd6a3;
+  --divider:rgba(255,255,255,0.07);
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 50% -8%, var(--bg-glow) 0%, transparent 45%),
+    var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  padding:48px 18px 90px;
+  line-height:1.5;
+}
+
+.wrap{max-width:760px;margin:0 auto;}
+
+/* ---------- Header ---------- */
+header{text-align:center;margin-bottom:42px;}
+.sigil{
+  width:64px;height:64px;margin:0 auto 18px;
+  filter:drop-shadow(0 0 14px rgba(201,164,76,0.55));
+}
+h1{
+  font-family:'Cinzel',serif;
+  font-weight:700;
+  font-size:clamp(26px,4vw,34px);
+  letter-spacing:0.02em;
+  margin:0 0 10px;
+  background:linear-gradient(180deg,var(--gold-bright),var(--gold));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+header p{
+  color:var(--text-dim);
+  font-size:14.5px;
+  max-width:480px;
+  margin:0 auto;
+}
+
+/* ---------- Cards ---------- */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:26px 26px 28px;
+  margin-bottom:22px;
+}
+.card h2{
+  font-family:'Cinzel',serif;
+  font-size:16.5px;
+  font-weight:600;
+  letter-spacing:0.03em;
+  color:var(--gold-bright);
+  margin:0 0 4px;
+  text-transform:uppercase;
+}
+.card .sub{
+  color:var(--text-faint);
+  font-size:12.5px;
+  margin:0 0 20px;
+}
+
+/* ---------- Fields ---------- */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(148px,1fr));
+  gap:14px;
+}
+.field label{
+  display:block;
+  font-size:11.5px;
+  color:var(--text-dim);
+  margin-bottom:6px;
+  letter-spacing:0.02em;
+}
+.field input{
+  width:100%;
+  background:var(--panel-alt);
+  border:1px solid var(--divider);
+  border-radius:8px;
+  padding:10px 11px;
+  color:var(--text);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:14.5px;
+  transition:border-color .15s;
+}
+.field input:focus{
+  outline:none;
+  border-color:var(--gold);
+}
+.field input:focus-visible{
+  outline:2px solid var(--gold-bright);
+  outline-offset:1px;
+}
+
+.section-divider{
+  height:1px;background:var(--divider);
+  margin:22px 0;
+}
+
+/* ---------- Advanced (collapsible) ---------- */
+details{margin-top:4px;}
+summary{
+  cursor:pointer;
+  font-size:13px;
+  color:var(--ice-bright);
+  list-style:none;
+  display:flex;align-items:center;gap:6px;
+  user-select:none;
+}
+summary::-webkit-details-marker{display:none;}
+summary:before{
+  content:'▸';
+  transition:transform .15s;
+  color:var(--ice);
+}
+details[open] summary:before{transform:rotate(90deg);}
+details .grid{margin-top:18px;}
+.skillblock{margin-bottom:18px;}
+.skillblock h3{
+  font-size:12px;
+  color:var(--gold);
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  margin:0 0 10px;
+  font-weight:600;
+}
+
+/* ---------- Button ---------- */
+.calc-btn{
+  width:100%;
+  background:linear-gradient(180deg,var(--gold-bright),var(--gold));
+  color:#1a1508;
+  border:none;
+  border-radius:10px;
+  padding:15px;
+  font-family:'Cinzel',serif;
+  font-weight:700;
+  font-size:15px;
+  letter-spacing:0.03em;
+  cursor:pointer;
+  transition:transform .12s, box-shadow .12s;
+  box-shadow:0 6px 18px rgba(201,164,76,0.22);
+}
+.calc-btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(201,164,76,0.32);}
+.calc-btn:active{transform:translateY(0px);}
+.calc-btn:focus-visible{outline:2px solid var(--ice-bright);outline-offset:3px;}
+
+/* ---------- Results ---------- */
+#results{display:none;}
+.dps-total{
+  text-align:center;
+  padding:6px 0 22px;
+}
+.dps-total .num{
+  font-family:'Cinzel',serif;
+  font-weight:700;
+  font-size:44px;
+  color:var(--gold-bright);
+  line-height:1;
+}
+.dps-total .label{
+  font-size:12px;color:var(--text-faint);
+  letter-spacing:0.04em;text-transform:uppercase;
+  margin-top:8px;
+}
+.dps-total .delta{
+  margin-top:10px;font-size:13.5px;color:var(--good);
+  font-family:'IBM Plex Mono',monospace;
+}
+
+/* signature bar */
+.bar-wrap{margin:6px 0 26px;}
+.bar{
+  display:flex;height:34px;border-radius:8px;overflow:hidden;
+  border:1px solid var(--divider);
+}
+.bar .seg-gd{background:linear-gradient(180deg,var(--gold-bright),var(--gold));}
+.bar .seg-mr{background:linear-gradient(180deg,var(--ice-bright),var(--ice));}
+.bar-legend{
+  display:flex;justify-content:space-between;
+  margin-top:10px;font-size:12px;color:var(--text-dim);
+}
+.bar-legend span.dot{
+  display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;
+}
+.dot.gd{background:var(--gold);}
+.dot.mr{background:var(--ice);}
+
+table{width:100%;border-collapse:collapse;margin-top:6px;}
+th,td{
+  text-align:left;
+  padding:9px 8px;
+  font-size:13px;
+  border-bottom:1px solid var(--divider);
+}
+th{
+  color:var(--text-faint);
+  font-weight:600;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+}
+td{font-family:'IBM Plex Mono',monospace;color:var(--text);}
+td.stat-name{font-family:'Inter',sans-serif;color:var(--gold-bright);font-weight:600;}
+
+.note{
+  font-size:12px;color:var(--text-faint);
+  margin-top:16px;line-height:1.6;
+}
+.leftover-flag{
+  margin-top:14px;padding:10px 12px;border-radius:8px;
+  background:rgba(201,164,76,0.08);border:1px solid var(--border);
+  font-size:12.5px;color:var(--gold-bright);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg class="sigil" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M32 4 L54 12 V30 C54 45 44 55 32 60 C20 55 10 45 10 30 V12 Z" stroke="#e8c878" stroke-width="2" fill="rgba(201,164,76,0.08)"/>
+      <path d="M32 16 V44 M20 30 H44" stroke="#e8c878" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h1>Optimizador de Distribución</h1>
+    <p>Reparte tus puntos entre STR / INT / VIT para maximizar el DPS combinado de Gloria Domini + Martyr's Reckoning, respetando el costo escalonado por punto.</p>
+  </header>
+
+  <!-- ESTADO ACTUAL -->
+  <div class="card">
+    <h2>Estado actual</h2>
+    <p class="sub">Los totales que ves en pantalla en el juego (ya incluyen equipo y buffs activos como Shield Spell).</p>
+    <div class="grid">
+      <div class="field"><label>STR total</label><input type="number" id="STR0" value="32"></div>
+      <div class="field"><label>INT total</label><input type="number" id="INT0" value="28"></div>
+      <div class="field"><label>VIT total</label><input type="number" id="VIT0" value="41"></div>
+      <div class="field"><label>ATK actual</label><input type="number" id="ATK0" value="1136"></div>
+      <div class="field"><label>M.ATK actual</label><input type="number" id="MATK0" value="667"></div>
+      <div class="field"><label>Max HP actual</label><input type="number" id="HP0" value="40858"></div>
+      <div class="field"><label>Max SP actual</label><input type="number" id="SP0" value="846"></div>
+      <div class="field"><label>Puntos a repartir</label><input type="number" id="budget" value="813"></div>
+    </div>
+
+    <details style="margin-top:20px;">
+      <summary>Puntos ya invertidos en este preset (avanzado)</summary>
+      <div class="grid">
+        <div class="field"><label>STR ya comprado</label><input type="number" id="STRbought" value="0"></div>
+        <div class="field"><label>INT ya comprado</label><input type="number" id="INTbought" value="0"></div>
+        <div class="field"><label>VIT ya comprado</label><input type="number" id="VITbought" value="0"></div>
+      </div>
+      <p class="note">Solo cambia esto si ya gastaste parte del presupuesto en un stat antes de usar la calculadora — sirve para que el costo por punto siga en el escalón correcto (2 hasta el punto 10, 3 hasta el 20, etc.).</p>
+    </details>
+  </div>
+
+  <!-- PARAMETROS DE HABILIDADES -->
+  <div class="card">
+    <h2>Parámetros de habilidades</h2>
+    <p class="sub">Valores por defecto = tus niveles actuales. Ajusta si subes de nivel una skill.</p>
+
+    <details>
+      <summary>Editar constantes de Gloria Domini, Martyr's Reckoning y regeneración de SP</summary>
+      <div style="margin-top:18px;">
+
+        <div class="skillblock">
+          <h3>Gloria Domini</h3>
+          <div class="grid">
+            <div class="field"><label>Multiplicador k1 (%)</label><input type="number" id="k1" value="1400"></div>
+            <div class="field"><label>Bono plano k2</label><input type="number" id="k2" value="900"></div>
+            <div class="field"><label>Cooldown (s)</label><input type="number" step="0.1" id="cdGD" value="0.5"></div>
+            <div class="field"><label>Costo SP</label><input type="number" id="costGD" value="20"></div>
+          </div>
+        </div>
+
+        <div class="skillblock">
+          <h3>Martyr's Reckoning</h3>
+          <div class="grid">
+            <div class="field"><label>Bono por HP consumido c1 (%)</label><input type="number" id="c1" value="110"></div>
+            <div class="field"><label>Tope sobre ATK c2 (%)</label><input type="number" id="c2" value="2000"></div>
+            <div class="field"><label>% HP consumido/golpe</label><input type="number" step="0.1" id="pHP" value="5"></div>
+            <div class="field"><label>Golpes afectados</label><input type="number" id="hitsMR" value="5"></div>
+            <div class="field"><label>Cooldown (s)</label><input type="number" step="0.1" id="cdMR" value="12"></div>
+          </div>
+        </div>
+
+        <div class="skillblock">
+          <h3>Sostenibilidad de SP</h3>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text);margin-bottom:14px;">
+            <input type="checkbox" id="assumeSustained" checked style="width:auto;">
+            Asumir SP resuelto por fuera del build (pociones, food, etc.) — Gloria Domini castea siempre al ritmo máximo del cooldown
+          </label>
+          <p class="note" id="sustainNote">Con esto activado, INT deja de tener el "bono doble" de sostener casteo y compite con STR en igualdad de condiciones por daño puro. Desactívalo para volver al modelo donde INT también debe cargar con tu regen de SP real.</p>
+
+          <div id="sustainDetailFields">
+            <div class="grid" style="margin-top:14px;">
+              <div class="field"><label>Regen base (SP/s)</label><input type="number" step="0.1" id="R0" value="4"></div>
+              <div class="field"><label>Shield Spell % Max SP</label><input type="number" step="0.1" id="shieldPct" value="0.5"></div>
+              <div class="field"><label>Cada (s)</label><input type="number" step="0.1" id="shieldTick" value="5"></div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-dim);margin-top:10px;">
+              <input type="checkbox" id="shieldOn" checked style="width:auto;"> Shield Spell activo
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </details>
+  </div>
+
+  <button class="calc-btn" onclick="runOptimizer()">Calcular distribución óptima</button>
+
+  <!-- RESULTADOS -->
+  <div class="card" id="results">
+    <h2>Resultado</h2>
+
+    <div class="dps-total">
+      <div class="num" id="dpsTotalNum">—</div>
+      <div class="label">DPS combinado estimado</div>
+      <div class="delta" id="dpsDelta"></div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar">
+        <div class="seg-gd" id="segGD"></div>
+        <div class="seg-mr" id="segMR"></div>
+      </div>
+      <div class="bar-legend">
+        <span><span class="dot gd"></span>Gloria Domini <span id="pctGD"></span></span>
+        <span><span class="dot mr"></span>Martyr's Reckoning <span id="pctMR"></span></span>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>Stat</th><th>Puntos a añadir</th><th>Costo</th><th>Total resultante</th></tr></thead>
+      <tbody id="allocBody"></tbody>
+    </table>
+
+    <div class="section-divider"></div>
+
+    <table>
+      <thead><tr><th>Recurso</th><th>Valor resultante</th></tr></thead>
+      <tbody id="statsBody"></tbody>
+    </table>
+
+    <div class="section-divider"></div>
+
+    <table>
+      <thead><tr><th>Stat</th><th>Valor marginal (DPS por punto, en el óptimo)</th></tr></thead>
+      <tbody id="marginalBody"></tbody>
+    </table>
+
+    <p class="note">DPS bruto = ganancia si el punto fuera gratis (compara el valor "puro" entre stats). Razón = DPS bruto ÷ costo del próximo punto (compara qué comprarías si tuvieras presupuesto extra ahora mismo). La razón puede favorecer a un stat sin que eso signifique que la distribución actual sea subóptima — el costo escalonado hace que ese número cambie de un punto a otro; lo que garantiza el óptimo es la búsqueda por intercambios, no esta tabla por sí sola.</p>
+
+    <div id="leftoverBox"></div>
+
+    <p class="note">
+      Cálculo por optimización numérica (greedy hill-climbing): en cada paso compra el próximo punto con mejor razón DPS-ganado/costo, hasta agotar el presupuesto o hasta que ningún punto restante aporte DPS. Como el costo escalona (2 → 3 → 4… cada 10 puntos), el resultado normalmente reparte entre los tres stats en vez de apilar todo en uno solo.
+    </p>
+  </div>
+
+</div>
+
+<script>
+function tierCost(n){ return 2 + Math.floor((n-1)/10); }
+
+function getInputs(){
+  return {
+    base:{
+      STR0: +document.getElementById('STR0').value,
+      INT0: +document.getElementById('INT0').value,
+      VIT0: +document.getElementById('VIT0').value,
+      ATKcur: +document.getElementById('ATK0').value,
+      MATKcur: +document.getElementById('MATK0').value,
+      HPcur: +document.getElementById('HP0').value,
+      SPcur: +document.getElementById('SP0').value,
+    },
+    budget: +document.getElementById('budget').value,
+    bought:{
+      STR: +document.getElementById('STRbought').value,
+      INT: +document.getElementById('INTbought').value,
+      VIT: +document.getElementById('VITbought').value,
+    },
+    skill:{
+      k1: (+document.getElementById('k1').value)/100,
+      k2: +document.getElementById('k2').value,
+      cdGD: +document.getElementById('cdGD').value,
+      costGD: +document.getElementById('costGD').value,
+      c1: (+document.getElementById('c1').value)/100,
+      c2: (+document.getElementById('c2').value)/100,
+      p: (+document.getElementById('pHP').value)/100,
+      hitsMR: +document.getElementById('hitsMR').value,
+      cdMR: +document.getElementById('cdMR').value,
+      R0: +document.getElementById('R0').value,
+      shieldOn: document.getElementById('shieldOn').checked,
+      shieldRate: (+document.getElementById('shieldPct').value/100) / (+document.getElementById('shieldTick').value),
+      assumeSustained: document.getElementById('assumeSustained').checked,
+    }
+  };
+}
+
+function deriveFlatBases(base){
+  // ATK/MATK son puramente aditivos: ATK = ATK_flat + STR_total
+  const ATK_flat = base.ATKcur - base.STR0;
+  const MATK_flat = base.MATKcur - base.INT0;
+  // HP y SP tienen componente % compuesto sobre el total
+  const HP_flat = base.HPcur/(1+0.001*base.VIT0) - 15*base.STR0 - 40*base.VIT0;
+  const SP_flat = base.SPcur/(1+0.002*base.INT0) - 10*base.INT0;
+  return {ATK_flat, MATK_flat, HP_flat, SP_flat, STR0:base.STR0, INT0:base.INT0, VIT0:base.VIT0};
+}
+
+function computeState(flat, x){
+  const STRtot = flat.STR0 + x.STR;
+  const INTtot = flat.INT0 + x.INT;
+  const VITtot = flat.VIT0 + x.VIT;
+  const ATK = flat.ATK_flat + STRtot;
+  const MATK = flat.MATK_flat + INTtot;
+  const MaxHP = (flat.HP_flat + 15*STRtot + 40*VITtot) * (1+0.001*VITtot);
+  const MaxSP = (flat.SP_flat + 10*INTtot) * (1+0.002*INTtot);
+  return {STRtot,INTtot,VITtot,ATK,MATK,MaxHP,MaxSP};
+}
+
+function computeDPS(flat, x, skill){
+  const s = computeState(flat, x);
+  const RSP = skill.R0 + (skill.shieldOn ? skill.shieldRate*s.MaxSP : 0);
+  const fGD = skill.assumeSustained ? (1/skill.cdGD) : Math.min(1/skill.cdGD, RSP/skill.costGD);
+  const DPS_GD = fGD * (skill.k1*(s.ATK+s.MATK) + skill.k2);
+  const DPS_MR = skill.hitsMR * Math.min(skill.c1*skill.p*s.MaxHP, skill.c2*s.ATK) / skill.cdMR;
+  return {DPS_GD, DPS_MR, total: DPS_GD+DPS_MR, state:s, fGD, RSP};
+}
+
+function optimize(flat, skill, budget, bought){
+  let x = {STR:0, INT:0, VIT:0};
+  let remaining = budget;
+  let current = computeDPS(flat, x, skill).total;
+  const stats = ['STR','INT','VIT'];
+
+  // Fase 1: greedy — compra el próximo punto con mejor razón DPS/costo
+  while(true){
+    let bestStat=null, bestRatio=-1, bestCost=null, bestDelta=null;
+    for(const st of stats){
+      const nextCost = tierCost(bought[st] + x[st] + 1);
+      if(nextCost > remaining) continue;
+      const xTry = Object.assign({}, x); xTry[st]+=1;
+      const newTotal = computeDPS(flat, xTry, skill).total;
+      const delta = newTotal - current;
+      const ratio = delta / nextCost;
+      if(ratio > bestRatio){ bestRatio=ratio; bestStat=st; bestCost=nextCost; bestDelta=delta; }
+    }
+    if(bestStat===null || bestRatio<=0) break;
+    x[bestStat]+=1;
+    remaining-=bestCost;
+    current+=bestDelta;
+  }
+
+  // Fase 2: refinamiento por intercambios — vende 1 punto de un stat, compra 1 de otro,
+  // si mejora el DPS y sigue cabiendo en el presupuesto. Corrige atascos típicos
+  // del costo escalonado (knapsack discreto) que el greedy puro no resuelve solo.
+  let improved = true;
+  let guard = 0;
+  while(improved && guard < 2000){
+    improved = false;
+    guard++;
+    for(const i of stats){
+      if(x[i] <= 0) continue;
+      const refund = tierCost(bought[i] + x[i]);
+      for(const j of stats){
+        if(j===i) continue;
+        const budgetAfterSell = remaining + refund;
+        const costBuy = tierCost(bought[j] + x[j] + 1);
+        if(costBuy > budgetAfterSell) continue;
+        const xTry = Object.assign({}, x); xTry[i]-=1; xTry[j]+=1;
+        const newTotal = computeDPS(flat, xTry, skill).total;
+        if(newTotal > current + 1e-9){
+          x = xTry;
+          remaining = budgetAfterSell - costBuy;
+          current = newTotal;
+          improved = true;
+        }
+      }
+    }
+  }
+
+  return {x, remaining, dps: computeDPS(flat,x,skill)};
+}
+
+function fmt(n, d=0){ return n.toLocaleString('en-US', {maximumFractionDigits:d, minimumFractionDigits:d}); }
+
+function runOptimizer(){
+  const inputs = getInputs();
+  const flat = deriveFlatBases(inputs.base);
+
+  const baseline = computeDPS(flat, {STR:0,INT:0,VIT:0}, inputs.skill);
+  const result = optimize(flat, inputs.skill, inputs.budget, inputs.bought);
+
+  const spentSTR = (function(){let c=0;for(let n=1;n<=result.x.STR;n++)c+=tierCost(inputs.bought.STR+n);return c;})();
+  const spentINT = (function(){let c=0;for(let n=1;n<=result.x.INT;n++)c+=tierCost(inputs.bought.INT+n);return c;})();
+  const spentVIT = (function(){let c=0;for(let n=1;n<=result.x.VIT;n++)c+=tierCost(inputs.bought.VIT+n);return c;})();
+
+  document.getElementById('results').style.display='block';
+  document.getElementById('dpsTotalNum').textContent = fmt(result.dps.total,0);
+  const deltaPct = ((result.dps.total/baseline.total)-1)*100;
+  document.getElementById('dpsDelta').textContent = '+' + fmt(deltaPct,1) + '% vs. no invertir nada (' + fmt(baseline.total,0) + ' DPS base)';
+
+  const pctGD = 100*result.dps.DPS_GD/result.dps.total;
+  const pctMR = 100*result.dps.DPS_MR/result.dps.total;
+  document.getElementById('segGD').style.width = pctGD+'%';
+  document.getElementById('segMR').style.width = pctMR+'%';
+  document.getElementById('pctGD').textContent = fmt(pctGD,1)+'%';
+  document.getElementById('pctMR').textContent = fmt(pctMR,1)+'%';
+
+  document.getElementById('allocBody').innerHTML = `
+    <tr><td class="stat-name">STR</td><td>+${result.x.STR}</td><td>${fmt(spentSTR)}</td><td>${result.dps.state.STRtot}</td></tr>
+    <tr><td class="stat-name">INT</td><td>+${result.x.INT}</td><td>${fmt(spentINT)}</td><td>${result.dps.state.INTtot}</td></tr>
+    <tr><td class="stat-name">VIT</td><td>+${result.x.VIT}</td><td>${fmt(spentVIT)}</td><td>${result.dps.state.VITtot}</td></tr>
+  `;
+
+  document.getElementById('statsBody').innerHTML = `
+    <tr><td class="stat-name">ATK</td><td>${fmt(result.dps.state.ATK)}</td></tr>
+    <tr><td class="stat-name">M.ATK</td><td>${fmt(result.dps.state.MATK)}</td></tr>
+    <tr><td class="stat-name">Max HP</td><td>${fmt(result.dps.state.MaxHP)}</td></tr>
+    <tr><td class="stat-name">Max SP</td><td>${fmt(result.dps.state.MaxSP)}</td></tr>
+    <tr><td class="stat-name">Regen SP sostenido</td><td>${fmt(result.dps.RSP,2)} SP/s</td></tr>
+    <tr><td class="stat-name">Casts/s Gloria Domini sostenibles</td><td>${fmt(result.dps.fGD,3)}</td></tr>
+  `;
+
+  // valor marginal del siguiente punto de cada stat, en el óptimo
+  const margRow = (st) => {
+    const xTry = Object.assign({}, result.x); xTry[st]+=1;
+    const d = computeDPS(flat, xTry, inputs.skill).total - result.dps.total;
+    const cost = tierCost(inputs.bought[st]+result.x[st]+1);
+    return {delta:d, cost, ratio:d/cost};
+  };
+  const mSTR = margRow('STR'), mINT = margRow('INT'), mVIT = margRow('VIT');  document.getElementById('marginalBody').innerHTML = `
+    <tr><td class="stat-name">STR</td><td>+${fmt(mSTR.delta,2)} DPS bruto · razón ${fmt(mSTR.ratio,3)} DPS/costo (próximo punto cuesta ${mSTR.cost})</td></tr>
+    <tr><td class="stat-name">INT</td><td>+${fmt(mINT.delta,2)} DPS bruto · razón ${fmt(mINT.ratio,3)} DPS/costo (próximo punto cuesta ${mINT.cost})</td></tr>
+    <tr><td class="stat-name">VIT</td><td>+${fmt(mVIT.delta,2)} DPS bruto · razón ${fmt(mVIT.ratio,3)} DPS/costo (próximo punto cuesta ${mVIT.cost})</td></tr>
+  `;
+
+  const leftoverBox = document.getElementById('leftoverBox');
+  if(result.remaining>0){
+    leftoverBox.innerHTML = `<div class="leftover-flag">Quedan ${result.remaining} punto(s) sin usar: no alcanzan para el próximo escalón de costo de ningún stat (STR/INT/VIT), no es que hayan dejado de aportar DPS — simplemente el presupuesto no ajusta exacto. Puedes invertirlos en VIT (o AGI/DEX/LUK) por supervivencia sin perder nada de daño.</div>`;
+  } else {
+    leftoverBox.innerHTML = '';
+  }
+
+  document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function toggleSustainFields(){
+  const on = document.getElementById('assumeSustained').checked;
+  document.getElementById('sustainDetailFields').style.opacity = on ? '0.35' : '1';
+  document.getElementById('sustainDetailFields').style.pointerEvents = on ? 'none' : 'auto';
+}
+
+// Cálculo inicial automático con los valores por defecto
+window.addEventListener('DOMContentLoaded', function(){
+  document.getElementById('assumeSustained').addEventListener('change', toggleSustainFields);
+  toggleSustainFields();
+  runOptimizer();
+});
+</script>
+</body>
+</html>
